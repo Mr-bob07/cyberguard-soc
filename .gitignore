@@ -1,0 +1,23 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python cache & test artifacts
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+
+# Local runtime SQLite database, backups & audit logs (never commit sensitive runtime data)
+data/*.db
+data/*.db-wal
+data/*.db-shm
+data/backups/
+data/logs/
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
