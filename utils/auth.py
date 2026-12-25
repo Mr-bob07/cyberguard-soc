@@ -9,6 +9,7 @@ import hmac
 import os
 from pathlib import Path
 import secrets
+import sqlite3
 import struct
 import time
 from typing import Any
@@ -127,23 +128,24 @@ def get_totp_uri(username: str, secret: str, issuer: str = "CyberGuardSOC") -> s
 
 
 def ensure_default_users(db_path: str | Path = DEFAULT_DB_PATH) -> None:
-    """Seed default Admin and Viewer accounts if the users table is empty."""
+    """Seed default Admin and Viewer accounts safely under concurrent startup."""
     if list_users(db_path=db_path):
         return
     admin_pw = os.environ.get("CYBERGUARD_ADMIN_PASSWORD", "CyberGuard!Admin2026")
     viewer_pw = os.environ.get("CYBERGUARD_VIEWER_PASSWORD", "CyberGuard!Viewer2026")
-    create_user(
-        username="admin",
-        password_hash=hash_password(admin_pw),
-        role="Admin",
-        db_path=db_path,
-    )
-    create_user(
-        username="viewer",
-        password_hash=hash_password(viewer_pw),
-        role="Viewer",
-        db_path=db_path,
-    )
+    for uname, pw, role in (
+        ("admin", admin_pw, "Admin"),
+        ("viewer", viewer_pw, "Viewer"),
+    ):
+        try:
+            create_user(
+                username=uname,
+                password_hash=hash_password(pw),
+                role=role,
+                db_path=db_path,
+            )
+        except sqlite3.IntegrityError:
+            pass
 
 
 def authenticate_user(
